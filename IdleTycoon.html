@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Iso Idle – Exchange Build</title>
+
+<style>
+body{
+ margin:0;
+ background:#0b0f14;
+ color:#eee;
+ font-family:Verdana;
+ text-align:center;
+ overflow:hidden;
+}
+#container{
+ display:flex;
+ justify-content:center;
+ align-items:flex-start;
+ gap:10px;
+}
+canvas{
+ background:#1a2433;
+ border:3px solid #556;
+ image-rendering:pixelated;
+}
+#ui{
+ width:420px;
+ background:#1e1e26;
+ padding:10px;
+ border:1px solid #555;
+ border-radius:8px;
+}
+button,select,input{
+ margin:3px;
+ padding:6px;
+ background:#2e2e38;
+ color:#eee;
+ border:1px solid #666;
+ border-radius:4px;
+ cursor:pointer;
+}
+button:hover{background:#3a3a48;}
+#stats{margin-bottom:6px;font-weight:bold;}
+hr{border:1px solid #333;}
+
+#menu{
+ position:fixed;
+ inset:0;
+ background:rgba(10,15,25,0.95);
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ z-index:10;
+}
+#menuBox{
+ background:#1e1e26;
+ border:2px solid #555;
+ border-radius:10px;
+ padding:25px;
+ width:360px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+ <div id="menuBox">
+  <h2>⛏️ Iso Idle</h2>
+  <button onclick="startGame()">▶ Start Game</button><br>
+  <button onclick="saveGame()">💾 Save Game</button><br>
+  <button onclick="loadGame()">📂 Load Game</button>
+  <hr>
+  <b>Settings</b><br>
+  Volume<br>
+  <input type="range" min="0" max="100" value="50" oninput="setVolume(this.value)">
+  <div id="volLabel">50%</div>
+ </div>
+</div>
+
+<h2>⛏️ Iso Idle – Exchange Build</h2>
+
+<div id="container">
+<canvas id="game" width="1100" height="650"></canvas>
+
+<div id="ui">
+<div id="stats"></div>
+
+<button onclick="buyWorker()">👷 Worker (<span id="workerCost">10</span> Wood)</button>
+<button onclick="upgradePick()">⛏️ Pickaxe (<span id="pickCost">10</span> Stone)</button>
+<button onclick="placeWarehouse()">🏠 Expand Storage (20 Wood)</button>
+<button onclick="sellGold()">💰 Sell Gold</button>
+<button onclick="upgradeGoldSpawn()">✨ Gold Spawns (<span id="goldSpawnCost">8</span> Iron)</button>
+<button onclick="expandMap()">🗺️ Expand Map (<span id="mapCost">50</span> Coins)</button>
+
+<hr>
+<b>💰 Coin Upgrades</b><br>
+<button onclick="upgradeSpeed()">🏃 Move Speed (<span id="speedCost">20</span> Coins)</button>
+<button onclick="upgradeMining()">⛏️ Mining Speed (<span id="mineCost">25</span> Coins)</button>
+<button onclick="upgradeStorage()">📦 Storage Capacity (<span id="storeCost">30</span> Coins)</button>
+
+<hr>
+<b>👷 Worker Assignment</b>
+<div id="workerPanel"></div>
+
+<hr>
+<b>🔁 Exchange (75% loss)</b><br>
+<select id="tradeFrom">
+<option value="wood">Wood</option>
+<option value="stone">Stone</option>
+<option value="iron">Iron</option>
+<option value="gold">Gold</option>
+</select>
+ →
+<select id="tradeTo">
+<option value="wood">Wood</option>
+<option value="stone">Stone</option>
+<option value="iron">Iron</option>
+<option value="gold">Gold</option>
+</select><br>
+Amount: <input id="tradeAmount" type="number" value="10" style="width:60px"><br>
+<button onclick="doTrade()">Trade</button>
+<div id="tradeResult"></div>
+</div>
+</div>
+
+<script>
+/* ===== MENU ===== */
+let gameStarted=false, volume=50;
+function startGame(){menu.style.display="none";gameStarted=true;}
+function setVolume(v){volume=v;volLabel.innerText=v+"%";}
+
+/* ===== GAME ===== */
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let TILE_W=64,TILE_H=32;
+let MAP_W=10,MAP_H=10;
+let OFFSET_X=350,OFFSET_Y=100;
+
+let resources=[],workers=[];
+let player={x:4,y:4,target:null,mineProgress:0};
+let collected={wood:0,stone:0,iron:0,gold:0};
+let coins=0;
+
+let workerCost=10,pickCost=10,capacity=40;
+let moveSpeedPlayer=0.01,moveSpeedWorker=0.008,miningSpeed=0.006;
+let speedCost=20,mineCost=25,storeCost=30;
+let goldSpawnLevel=1,goldSpawnCost=8,mapExpandCost=50;
+let unlocks={stone:false,iron:false,gold:false};
+
+const TEX={wood:"#a97142",stone:"#9a9a9a",iron:"#cfcfcf",gold:"#ffd94d"};
+const GRASS_COLORS=["#3fa34d","#3b9c48","#348a3f","#2f7a38"];
+
+function iso(x,y){
+ return{x:(x-y)*TILE_W/2+OFFSET_X,y:(x+y)*TILE_H/2+OFFSET_Y};
+}
+
+/* === NEU: DISTANZ-HILFSFUNKTION === */
+function distance(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+function drawGround(){
+ for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){
+  const p=iso(x,y);
+  ctx.fillStyle=GRASS_COLORS[(x+y)%4];
+  ctx.beginPath();
+  ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H/2);
+  ctx.lineTo(p.x,p.y+TILE_H);
+  ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H/2);
+  ctx.closePath();
+  ctx.fill();
+ }
+}
+
+class Resource{
+ constructor(x,y,t){this.x=x;this.y=y;this.type=t;this.crack=0;}
+ draw(){
+  const p=iso(this.x,this.y);
+  ctx.fillStyle=TEX[this.type];
+  ctx.beginPath();
+  ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H/2);
+  ctx.lineTo(p.x,p.y+TILE_H);
+  ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H/2);
+  ctx.closePath();
+  ctx.fill();
+  if(this.crack>0){
+   ctx.strokeStyle="rgba(0,0,0,.6)";
+   ctx.beginPath();
+   ctx.moveTo(p.x-10,p.y+8);
+   ctx.lineTo(p.x+10,p.y+22);
+   ctx.stroke();
+  }
+ }
+}
+
+class Worker{
+ constructor(id){
+  this.id=id;
+  this.x=5;
+  this.y=5;
+  this.type="all";
+  this.target=null;
+  this.mineProgress=0;
+ }
+
+ update(){
+  if(
+   !this.target ||
+   !resources.includes(this.target) ||
+   (this.type!=="all" && this.target.type!==this.type)
+  ){
+   let best=null;
+   let bestDist=Infinity;
+
+   for(let r of resources){
+    if(this.type!=="all" && r.type!==this.type) continue;
+    let d=distance(this,r);
+    if(d<bestDist){
+     bestDist=d;
+     best=r;
+    }
+   }
+   this.target=best;
+  }
+
+  if(!this.target) return;
+
+  move(this,this.target.x,this.target.y,moveSpeedWorker);
+
+  if(closeEnough(this,this.target)){
+   this.mineProgress+=miningSpeed;
+   this.target.crack=this.mineProgress;
+   if(this.mineProgress>=1){
+    collect(this.target);
+    this.mineProgress=0;
+    this.target=null;
+   }
+  }
+ }
+
+ draw(){
+  const p=iso(this.x,this.y);
+  ctx.fillStyle="#2fa9ff";
+  ctx.fillRect(p.x-6,p.y+6,12,16);
+ }
+}
+
+function drawPlayer(){
+ const p=iso(player.x,player.y);
+ ctx.fillStyle="#ff5555";
+ ctx.fillRect(p.x-6,p.y+6,12,16);
+}
+
+function move(o,tx,ty,s){
+ if(o.x<tx)o.x+=s;if(o.x>tx)o.x-=s;
+ if(o.y<ty)o.y+=s;if(o.y>ty)o.y-=s;
+}
+function closeEnough(a,b){return Math.abs(a.x-b.x)<0.1&&Math.abs(a.y-b.y)<0.1;}
+function storageFull(){return Object.values(collected).reduce((a,b)=>a+b)>=capacity;}
+
+let rightDown=false;
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onmousedown=e=>{if(e.button===2)rightDown=true;}
+canvas.onmouseup=e=>{if(e.button===2)rightDown=false;}
+canvas.onclick=e=>{
+ const r=canvas.getBoundingClientRect();
+ let mx=e.clientX-r.left,my=e.clientY-r.top;
+ player.target={
+  x:Math.floor((my-OFFSET_Y)/TILE_H+(mx-OFFSET_X)/TILE_W),
+  y:Math.floor((my-OFFSET_Y)/TILE_H-(mx-OFFSET_X)/TILE_W)
+ };
+};
+
+function playerMining(){
+ if(!rightDown)return;
+ let r=resources.find(r=>Math.abs(r.x-player.x)<=1&&Math.abs(r.y-player.y)<=1);
+ if(!r)return;
+ player.mineProgress+=miningSpeed;
+ r.crack=player.mineProgress;
+ if(player.mineProgress>=1){collect(r);player.mineProgress=0;}
+}
+
+function collect(r){
+ if(storageFull())return;
+ collected[r.type]++;
+ resources=resources.filter(x=>x!==r);
+ if(collected.wood>=5)unlocks.stone=true;
+ if(collected.stone>=5)unlocks.iron=true;
+ if(collected.iron>=4)unlocks.gold=true;
+}
+
+function autoRespawn(){
+ let c={wood:0,stone:0,iron:0,gold:0};
+ resources.forEach(r=>c[r.type]++);
+ if(c.wood<3)spawn("wood",3);
+ if(unlocks.stone&&c.stone<3)spawn("stone",3);
+ if(unlocks.iron&&c.iron<2)spawn("iron",2);
+ if(unlocks.gold&&c.gold<goldSpawnLevel)spawn("gold",goldSpawnLevel);
+}
+
+function spawn(t,n){
+ for(let i=0;i<n;i++){
+  let x,y;
+  do{x=Math.random()*MAP_W|0;y=Math.random()*MAP_H|0;}
+  while(resources.some(r=>r.x==x&&r.y==y));
+  resources.push(new Resource(x,y,t));
+ }
+}
+
+/* ===== UI / SAVE / LOOP – UNVERÄNDERT ===== */
+function buyWorker(){if(collected.wood>=workerCost){collected.wood-=workerCost;workers.push(new Worker(workers.length));workerCost=Math.floor(workerCost*1.6);workerCostEl.innerText=workerCost;rebuildWorkerPanel();}}
+function upgradePick(){if(collected.stone>=pickCost){collected.stone-=pickCost;miningSpeed+=0.002;pickCost=Math.floor(pickCost*1.7);pickCostEl.innerText=pickCost;}}
+function placeWarehouse(){if(collected.wood>=20){collected.wood-=20;capacity+=40;}}
+function sellGold(){coins+=collected.gold*5;collected.gold=0;}
+function upgradeGoldSpawn(){if(collected.iron>=goldSpawnCost){collected.iron-=goldSpawnCost;goldSpawnLevel++;goldSpawnCost=Math.floor(goldSpawnCost*1.8);goldSpawnCostEl.innerText=goldSpawnCost;}}
+function expandMap(){if(coins>=mapExpandCost){coins-=mapExpandCost;MAP_W++;MAP_H++;mapExpandCost=Math.floor(mapExpandCost*1.7);mapCostEl.innerText=mapExpandCost;}}
+function upgradeSpeed(){if(coins>=speedCost){coins-=speedCost;moveSpeedPlayer+=0.003;moveSpeedWorker+=0.003;speedCost=Math.floor(speedCost*1.7);speedCostEl.innerText=speedCost;}}
+function upgradeMining(){if(coins>=mineCost){coins-=mineCost;miningSpeed+=0.003;mineCost=Math.floor(mineCost*1.8);mineCostEl.innerText=mineCost;}}
+function upgradeStorage(){if(coins>=storeCost){coins-=storeCost;capacity+=50;storeCost=Math.floor(storeCost*2);storeCostEl.innerText=storeCost;}}
+
+function rebuildWorkerPanel(){
+ workerPanel.innerHTML="";
+ workers.forEach(w=>{
+  workerPanel.innerHTML+=`Worker ${w.id}:
+  <select onchange="workers[${w.id}].type=this.value">
+   <option value="all">All</option>
+   <option value="wood">Wood</option>
+   <option value="stone">Stone</option>
+   <option value="iron">Iron</option>
+   <option value="gold">Gold</option>
+  </select><br>`;
+ });
+}
+
+function doTrade(){
+ let f=tradeFrom.value,t=tradeTo.value,a=+tradeAmount.value;
+ if(f===t||collected[f]<a)return;
+ let r=Math.floor(a*0.25);
+ collected[f]-=a;collected[t]+=r;
+ tradeResult.innerText=`Received: ${r} ${t}`;
+}
+
+function saveGame(){localStorage.setItem("isoIdleSave",JSON.stringify({MAP_W,MAP_H,player,workers,collected,coins,workerCost,pickCost,capacity,moveSpeedPlayer,moveSpeedWorker,miningSpeed,speedCost,mineCost,storeCost,goldSpawnLevel,goldSpawnCost,mapExpandCost,unlocks}));alert("Saved");}
+function loadGame(){
+ let d=JSON.parse(localStorage.getItem("isoIdleSave"));if(!d)return;
+ Object.assign(player,d.player);
+ MAP_W=d.MAP_W;MAP_H=d.MAP_H;
+ workers=d.workers.map((w,i)=>Object.assign(new Worker(i),w));
+ Object.assign(collected,d.collected);
+ coins=d.coins;
+ workerCost=d.workerCost;pickCost=d.pickCost;capacity=d.capacity;
+ moveSpeedPlayer=d.moveSpeedPlayer;moveSpeedWorker=d.moveSpeedWorker;miningSpeed=d.miningSpeed;
+ speedCost=d.speedCost;mineCost=d.mineCost;storeCost=d.storeCost;
+ goldSpawnLevel=d.goldSpawnLevel;goldSpawnCost=d.goldSpawnCost;mapExpandCost=d.mapExpandCost;
+ unlocks=d.unlocks;
+ workerCostEl.innerText=workerCost;
+ pickCostEl.innerText=pickCost;
+ goldSpawnCostEl.innerText=goldSpawnCost;
+ mapCostEl.innerText=mapExpandCost;
+ speedCostEl.innerText=speedCost;
+ mineCostEl.innerText=mineCost;
+ storeCostEl.innerText=storeCost;
+ rebuildWorkerPanel();
+ alert("Loaded");
+}
+
+function updateUI(){
+ stats.innerText=`Wood:${collected.wood} Stone:${collected.stone} Iron:${collected.iron} Gold:${collected.gold} | Storage:${capacity} | Coins:${coins}`;
+}
+
+function loop(){
+ if(!gameStarted){requestAnimationFrame(loop);return;}
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ drawGround();
+ autoRespawn();
+ resources.forEach(r=>r.draw());
+ workers.forEach(w=>{w.update();w.draw();});
+ if(player.target)move(player,player.target.x,player.target.y,moveSpeedPlayer);
+ playerMining();
+ drawPlayer();
+ updateUI();
+ requestAnimationFrame(loop);
+}
+
+const workerCostEl=document.getElementById("workerCost");
+const pickCostEl=document.getElementById("pickCost");
+const goldSpawnCostEl=document.getElementById("goldSpawnCost");
+const mapCostEl=document.getElementById("mapCost");
+const speedCostEl=document.getElementById("speedCost");
+const mineCostEl=document.getElementById("mineCost");
+const storeCostEl=document.getElementById("storeCost");
+
+spawn("wood",5);
+loop();
+</script>
+</body>
+</html>
