@@ -2,401 +2,1325 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Iso Idle – Exchange Build</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iso Idle Tycoon</title>
 <style>
+*{margin:0;padding:0;box-sizing:border-box;}
 body{
- margin:0;
- background:#0b0f14;
- color:#eee;
- font-family:Verdana;
- text-align:center;
- overflow:hidden;
+  background:#0b0f14;
+  color:#d4d4d8;
+  font-family:'Segoe UI',system-ui,sans-serif;
+  overflow:hidden;
+  height:100vh;
+  user-select:none;
 }
-#container{
- display:flex;
- justify-content:center;
- align-items:flex-start;
- gap:10px;
-}
-canvas{
- background:#1a2433;
- border:3px solid #556;
- image-rendering:pixelated;
-}
-#ui{
- width:420px;
- background:#1e1e26;
- padding:10px;
- border:1px solid #555;
- border-radius:8px;
-}
-button,select,input{
- margin:3px;
- padding:6px;
- background:#2e2e38;
- color:#eee;
- border:1px solid #666;
- border-radius:4px;
- cursor:pointer;
-}
-button:hover{background:#3a3a48;}
-#stats{margin-bottom:6px;font-weight:bold;}
-hr{border:1px solid #333;}
 
+/* ── Menu ── */
 #menu{
- position:fixed;
- inset:0;
- background:rgba(10,15,25,0.95);
- display:flex;
- justify-content:center;
- align-items:center;
- z-index:10;
+  position:fixed;inset:0;z-index:100;
+  background:radial-gradient(ellipse at center,#141c2b 0%,#0b0f14 70%);
+  display:flex;justify-content:center;align-items:center;
 }
 #menuBox{
- background:#1e1e26;
- border:2px solid #555;
- border-radius:10px;
- padding:25px;
- width:360px;
+  background:#1a1f2e;border:2px solid #2d3548;border-radius:16px;
+  padding:40px 50px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
 }
+#menuBox h1{
+  font-size:2.4em;margin-bottom:6px;
+  background:linear-gradient(135deg,#ffd94d,#ff9a3c);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+#menuBox p{color:#6b7280;margin-bottom:24px;font-size:.9em;}
+.menu-btn{
+  display:block;width:100%;padding:14px;margin:8px 0;
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);
+  border:none;border-radius:10px;color:#fff;font-size:1em;
+  cursor:pointer;transition:all .2s;font-weight:600;
+}
+.menu-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(37,99,235,.4);}
+.menu-btn.secondary{background:linear-gradient(135deg,#334155,#1e293b);}
+.menu-btn.secondary:hover{box-shadow:0 6px 20px rgba(51,65,85,.4);}
+#menuSettings{margin-top:16px;text-align:left;font-size:.85em;color:#9ca3af;}
+#menuSettings label{display:block;margin:6px 0 2px;}
+#menuSettings input[type=range]{width:100%;accent-color:#2563eb;}
+
+/* ── Game layout ── */
+#gameWrap{display:none;height:100vh;position:relative;}
+#game{display:block;width:100%;height:100%;background:#111827;}
+
+/* ── HUD overlay ── */
+#hud{
+  position:fixed;top:12px;left:12px;z-index:20;
+  display:flex;gap:10px;align-items:flex-start;
+  pointer-events:none;
+}
+#hud>div{pointer-events:auto;}
+
+/* ── Resource bar ── */
+#resBar{
+  display:flex;gap:6px;padding:8px 12px;
+  background:rgba(17,24,39,.92);border:1px solid #2d3548;border-radius:10px;
+  backdrop-filter:blur(8px);font-size:.82em;font-weight:600;
+}
+.res-item{display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;}
+.res-item .dot{width:10px;height:10px;border-radius:3px;}
+.res-wood .dot{background:#a97142;}.res-stone .dot{background:#9a9a9a;}
+.res-iron .dot{background:#cfcfcf;}.res-gold .dot{background:#ffd94d;}
+.res-coin .dot{background:#22c55e;}
+
+/* ── Storage bar ── */
+#storageWrap{
+  padding:6px 12px;background:rgba(17,24,39,.92);border:1px solid #2d3548;
+  border-radius:10px;backdrop-filter:blur(8px);font-size:.78em;
+}
+#storageBar{
+  width:180px;height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:3px;
+}
+#storageFill{height:100%;background:linear-gradient(90deg,#22c55e,#eab308);border-radius:4px;transition:width .3s;}
+
+/* ── Side panel ── */
+#panel{
+  position:fixed;right:12px;top:12px;bottom:12px;width:280px;z-index:20;
+  background:rgba(17,24,39,.95);border:1px solid #2d3548;border-radius:12px;
+  backdrop-filter:blur(8px);display:flex;flex-direction:column;overflow:hidden;
+  font-size:.82em;
+}
+#panelTabs{
+  display:flex;border-bottom:1px solid #2d3548;flex-shrink:0;
+}
+.tab{
+  flex:1;padding:10px 4px;text-align:center;cursor:pointer;
+  border:none;background:none;color:#6b7280;font-size:.8em;font-weight:600;
+  transition:color .2s,border-color .2s;
+  border-bottom:2px solid transparent;
+}
+.tab:hover{color:#d4d4d8;}
+.tab.active{color:#60a5fa;border-bottom-color:#60a5fa;}
+.tab-body{flex:1;overflow-y:auto;padding:12px;display:none;}
+.tab-body.active{display:block;}
+.tab-body h3{font-size:.95em;color:#94a3b8;margin:0 0 8px;border-bottom:1px solid #1e293b;padding-bottom:4px;}
+
+/* ── Buttons ── */
+.btn{
+  display:block;width:100%;padding:8px 10px;margin:4px 0;
+  background:#1e293b;border:1px solid #334155;border-radius:8px;
+  color:#d4d4d8;font-size:.82em;cursor:pointer;
+  text-align:left;transition:all .15s;
+}
+.btn:hover:not(:disabled){background:#334155;border-color:#475569;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn .cost{float:right;color:#94a3b8;font-weight:600;}
+.btn.affordable .cost{color:#22c55e;}
+
+/* ── Worker panel ── */
+.worker-row{
+  display:flex;align-items:center;gap:6px;padding:4px 0;
+  border-bottom:1px solid #1e293b;font-size:.85em;
+}
+.worker-row select{
+  flex:1;padding:3px;background:#1e293b;border:1px solid #334155;
+  border-radius:4px;color:#d4d4d8;font-size:.85em;
+}
+
+/* ── Trade panel ── */
+.trade-row{display:flex;gap:6px;align-items:center;margin:6px 0;}
+.trade-row select,.trade-row input{
+  flex:1;padding:5px;background:#1e293b;border:1px solid #334155;
+  border-radius:6px;color:#d4d4d8;font-size:.85em;
+}
+
+/* ── Achievements ── */
+.achievement{
+  padding:8px;margin:4px 0;background:#1e293b;border:1px solid #334155;
+  border-radius:8px;font-size:.82em;
+}
+.achievement.unlocked{border-color:#ffd94d;background:#1e2a1e;}
+.achievement .ach-name{font-weight:700;color:#e2e8f0;}
+.achievement .ach-desc{color:#94a3b8;font-size:.9em;}
+
+/* ── Toasts ── */
+#toasts{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column-reverse;gap:6px;z-index:200;
+  pointer-events:none;
+}
+.toast{
+  padding:10px 20px;border-radius:10px;font-size:.85em;font-weight:600;
+  animation:toastIn .3s ease,toastOut .4s ease 2.5s forwards;
+  white-space:nowrap;text-align:center;
+}
+.toast.info{background:rgba(37,99,235,.9);color:#fff;}
+.toast.success{background:rgba(34,197,94,.9);color:#fff;}
+.toast.gold{background:rgba(234,179,8,.9);color:#1e1e1e;}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px);}}
+
+/* ── Minimap ── */
+#minimap{
+  position:fixed;bottom:16px;left:16px;z-index:20;
+  width:120px !important;height:120px !important;
+  border:2px solid #2d3548;border-radius:8px;overflow:hidden;
+  box-shadow:0 4px 12px rgba(0,0,0,.5);
+  background:#111827;
+}
+
+/* ── Tooltip ── */
+#tooltip{
+  position:fixed;z-index:150;padding:6px 10px;
+  background:rgba(17,24,39,.95);border:1px solid #334155;border-radius:6px;
+  font-size:.78em;pointer-events:none;display:none;max-width:200px;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:4px;}
 </style>
 </head>
-
 <body>
 
+<!-- ── Menu ── -->
 <div id="menu">
- <div id="menuBox">
-  <h2>⛏️ Iso Idle</h2>
-  <button onclick="startGame()">▶ Start Game</button><br>
-  <button onclick="saveGame()">💾 Save Game</button><br>
-  <button onclick="loadGame()">📂 Load Game</button>
-  <hr>
-  <b>Settings</b><br>
-  Volume<br>
-  <input type="range" min="0" max="100" value="50" oninput="setVolume(this.value)">
-  <div id="volLabel">50%</div>
- </div>
+<div id="menuBox">
+  <h1>Iso Idle Tycoon</h1>
+  <p>Build, mine, trade & expand your isometric empire</p>
+  <button class="menu-btn" onclick="startGame()">New Game</button>
+  <button class="menu-btn secondary" onclick="loadGame()">Continue</button>
+  <div id="menuSettings">
+    <label>Volume</label>
+    <input type="range" min="0" max="100" value="50" id="volumeSlider" oninput="Audio.setVolume(+this.value/100)">
+  </div>
+</div>
 </div>
 
-<h2>⛏️ Iso Idle – Exchange Build</h2>
+<!-- ── Game ── -->
+<div id="gameWrap">
+<canvas id="game"></canvas>
 
-<div id="container">
-<canvas id="game" width="1100" height="650"></canvas>
-
-<div id="ui">
-<div id="stats"></div>
-
-<button onclick="buyWorker()">👷 Worker (<span id="workerCost">10</span> Wood)</button>
-<button onclick="upgradePick()">⛏️ Pickaxe (<span id="pickCost">10</span> Stone)</button>
-<button onclick="placeWarehouse()">🏠 Expand Storage (20 Wood)</button>
-<button onclick="sellGold()">💰 Sell Gold</button>
-<button onclick="upgradeGoldSpawn()">✨ Gold Spawns (<span id="goldSpawnCost">8</span> Iron)</button>
-<button onclick="expandMap()">🗺️ Expand Map (<span id="mapCost">50</span> Coins)</button>
-
-<hr>
-<b>💰 Coin Upgrades</b><br>
-<button onclick="upgradeSpeed()">🏃 Move Speed (<span id="speedCost">20</span> Coins)</button>
-<button onclick="upgradeMining()">⛏️ Mining Speed (<span id="mineCost">25</span> Coins)</button>
-<button onclick="upgradeStorage()">📦 Storage Capacity (<span id="storeCost">30</span> Coins)</button>
-
-<hr>
-<b>👷 Worker Assignment</b>
-<div id="workerPanel"></div>
-
-<hr>
-<b>🔁 Exchange (75% loss)</b><br>
-<select id="tradeFrom">
-<option value="wood">Wood</option>
-<option value="stone">Stone</option>
-<option value="iron">Iron</option>
-<option value="gold">Gold</option>
-</select>
- →
-<select id="tradeTo">
-<option value="wood">Wood</option>
-<option value="stone">Stone</option>
-<option value="iron">Iron</option>
-<option value="gold">Gold</option>
-</select><br>
-Amount: <input id="tradeAmount" type="number" value="10" style="width:60px"><br>
-<button onclick="doTrade()">Trade</button>
-<div id="tradeResult"></div>
+<!-- HUD -->
+<div id="hud">
+  <div id="resBar">
+    <div class="res-item res-wood"><span class="dot"></span><span id="dWood">0</span></div>
+    <div class="res-item res-stone"><span class="dot"></span><span id="dStone">0</span></div>
+    <div class="res-item res-iron"><span class="dot"></span><span id="dIron">0</span></div>
+    <div class="res-item res-gold"><span class="dot"></span><span id="dGold">0</span></div>
+    <div class="res-item res-coin"><span class="dot"></span><span id="dCoins">0</span></div>
+  </div>
+  <div id="storageWrap">
+    Storage <span id="dUsed">0</span>/<span id="dCap">40</span>
+    <div id="storageBar"><div id="storageFill" style="width:0%"></div></div>
+  </div>
 </div>
+
+<!-- Side panel -->
+<div id="panel">
+  <div id="panelTabs">
+    <button class="tab active" data-tab="upgrades">Upgrades</button>
+    <button class="tab" data-tab="workers">Workers</button>
+    <button class="tab" data-tab="buildings">Buildings</button>
+    <button class="tab" data-tab="trade">Trade</button>
+    <button class="tab" data-tab="achieve">Awards</button>
+  </div>
+
+  <div class="tab-body active" id="tab-upgrades">
+    <h3>Resource Upgrades</h3>
+    <button class="btn" id="btnPick" onclick="G.upgradePick()">Pickaxe Lv <span id="pickLv">1</span><span class="cost" id="pickCostD"></span></button>
+    <button class="btn" id="btnStorage" onclick="G.upgradeStorage()">Storage +50<span class="cost" id="storeCostD"></span></button>
+    <button class="btn" id="btnGoldSpawn" onclick="G.upgradeGoldSpawn()">Gold Veins Lv <span id="goldLv">1</span><span class="cost" id="goldSpawnCostD"></span></button>
+    <h3>Coin Upgrades</h3>
+    <button class="btn" id="btnSpeed" onclick="G.upgradeSpeed()">Move Speed<span class="cost" id="speedCostD"></span></button>
+    <button class="btn" id="btnMining" onclick="G.upgradeMining()">Mining Speed<span class="cost" id="mineCostD"></span></button>
+    <button class="btn" id="btnExpand" onclick="G.expandMap()">Expand Map<span class="cost" id="mapCostD"></span></button>
+    <h3>Quick Actions</h3>
+    <button class="btn" onclick="G.sellGold()">Sell All Gold (5 coins each)</button>
+    <button class="btn" onclick="G.saveGame()">Save Game</button>
+  </div>
+
+  <div class="tab-body" id="tab-workers">
+    <h3>Hire Workers</h3>
+    <button class="btn" id="btnWorker" onclick="G.buyWorker()">Hire Worker<span class="cost" id="workerCostD"></span></button>
+    <h3>Assign Workers</h3>
+    <div id="workerPanel"><i style="color:#6b7280">No workers hired yet</i></div>
+  </div>
+
+  <div class="tab-body" id="tab-buildings">
+    <h3>Production Buildings</h3>
+    <button class="btn" id="btnSawmill" onclick="G.buyBuilding('sawmill')">Sawmill (+0.5 wood/s)<span class="cost" id="sawmillCostD"></span></button>
+    <button class="btn" id="btnQuarry" onclick="G.buyBuilding('quarry')">Quarry (+0.4 stone/s)<span class="cost" id="quarryCostD"></span></button>
+    <button class="btn" id="btnForge" onclick="G.buyBuilding('forge')">Forge (+0.3 iron/s)<span class="cost" id="forgeCostD"></span></button>
+    <button class="btn" id="btnMint" onclick="G.buyBuilding('mint')">Mint (+0.2 gold/s)<span class="cost" id="mintCostD"></span></button>
+    <h3>Owned</h3>
+    <div id="buildingList"><i style="color:#6b7280">No buildings yet</i></div>
+  </div>
+
+  <div class="tab-body" id="tab-trade">
+    <h3>Exchange (25% conversion rate)</h3>
+    <div class="trade-row">
+      <select id="tradeFrom"><option value="wood">Wood</option><option value="stone">Stone</option><option value="iron">Iron</option><option value="gold">Gold</option></select>
+      <span>&#10132;</span>
+      <select id="tradeTo"><option value="wood">Wood</option><option value="stone">Stone</option><option value="iron">Iron</option><option value="gold">Gold</option></select>
+    </div>
+    <div class="trade-row">
+      <input type="number" id="tradeAmount" value="10" min="1" style="width:70px">
+      <button class="btn" style="width:auto;margin:0" onclick="G.doTrade()">Trade</button>
+    </div>
+    <div id="tradeResult" style="color:#94a3b8;margin-top:4px;font-size:.85em"></div>
+  </div>
+
+  <div class="tab-body" id="tab-achieve">
+    <h3>Achievements</h3>
+    <div id="achieveList"></div>
+  </div>
+</div>
+
+<canvas id="minimap" width="120" height="120"></canvas>
+<div id="toasts"></div>
+<div id="tooltip"></div>
 </div>
 
 <script>
-/* ===== MENU ===== */
-let gameStarted=false, volume=50;
-function startGame(){menu.style.display="none";gameStarted=true;}
-function setVolume(v){volume=v;volLabel.innerText=v+"%";}
+/* ================================================================
+   ISO IDLE TYCOON — Improved Engine
+   ================================================================ */
 
-/* ===== GAME ===== */
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-
-let TILE_W=64,TILE_H=32;
-let MAP_W=10,MAP_H=10;
-let OFFSET_X=350,OFFSET_Y=100;
-
-let resources=[],workers=[];
-let player={x:4,y:4,target:null,mineProgress:0};
-let collected={wood:0,stone:0,iron:0,gold:0};
-let coins=0;
-
-let workerCost=10,pickCost=10,capacity=40;
-let moveSpeedPlayer=0.01,moveSpeedWorker=0.008,miningSpeed=0.006;
-let speedCost=20,mineCost=25,storeCost=30;
-let goldSpawnLevel=1,goldSpawnCost=8,mapExpandCost=50;
-let unlocks={stone:false,iron:false,gold:false};
-
-const TEX={wood:"#a97142",stone:"#9a9a9a",iron:"#cfcfcf",gold:"#ffd94d"};
-const GRASS_COLORS=["#3fa34d","#3b9c48","#348a3f","#2f7a38"];
-
-function iso(x,y){
- return{x:(x-y)*TILE_W/2+OFFSET_X,y:(x+y)*TILE_H/2+OFFSET_Y};
-}
-
-/* === NEU: DISTANZ-HILFSFUNKTION === */
-function distance(a,b){
- return Math.hypot(a.x-b.x,a.y-b.y);
-}
-
-function drawGround(){
- for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){
-  const p=iso(x,y);
-  ctx.fillStyle=GRASS_COLORS[(x+y)%4];
-  ctx.beginPath();
-  ctx.moveTo(p.x,p.y);
-  ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H/2);
-  ctx.lineTo(p.x,p.y+TILE_H);
-  ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H/2);
-  ctx.closePath();
-  ctx.fill();
- }
-}
-
-class Resource{
- constructor(x,y,t){this.x=x;this.y=y;this.type=t;this.crack=0;}
- draw(){
-  const p=iso(this.x,this.y);
-  ctx.fillStyle=TEX[this.type];
-  ctx.beginPath();
-  ctx.moveTo(p.x,p.y);
-  ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H/2);
-  ctx.lineTo(p.x,p.y+TILE_H);
-  ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H/2);
-  ctx.closePath();
-  ctx.fill();
-  if(this.crack>0){
-   ctx.strokeStyle="rgba(0,0,0,.6)";
-   ctx.beginPath();
-   ctx.moveTo(p.x-10,p.y+8);
-   ctx.lineTo(p.x+10,p.y+22);
-   ctx.stroke();
-  }
- }
-}
-
-class Worker{
- constructor(id){
-  this.id=id;
-  this.x=5;
-  this.y=5;
-  this.type="all";
-  this.target=null;
-  this.mineProgress=0;
- }
-
- update(){
-  if(
-   !this.target ||
-   !resources.includes(this.target) ||
-   (this.type!=="all" && this.target.type!==this.type)
-  ){
-   let best=null;
-   let bestDist=Infinity;
-
-   for(let r of resources){
-    if(this.type!=="all" && r.type!==this.type) continue;
-    let d=distance(this,r);
-    if(d<bestDist){
-     bestDist=d;
-     best=r;
-    }
-   }
-   this.target=best;
-  }
-
-  if(!this.target) return;
-
-  move(this,this.target.x,this.target.y,moveSpeedWorker);
-
-  if(closeEnough(this,this.target)){
-   this.mineProgress+=miningSpeed;
-   this.target.crack=this.mineProgress;
-   if(this.mineProgress>=1){
-    collect(this.target);
-    this.mineProgress=0;
-    this.target=null;
-   }
-  }
- }
-
- draw(){
-  const p=iso(this.x,this.y);
-  ctx.fillStyle="#2fa9ff";
-  ctx.fillRect(p.x-6,p.y+6,12,16);
- }
-}
-
-function drawPlayer(){
- const p=iso(player.x,player.y);
- ctx.fillStyle="#ff5555";
- ctx.fillRect(p.x-6,p.y+6,12,16);
-}
-
-function move(o,tx,ty,s){
- if(o.x<tx)o.x+=s;if(o.x>tx)o.x-=s;
- if(o.y<ty)o.y+=s;if(o.y>ty)o.y-=s;
-}
-function closeEnough(a,b){return Math.abs(a.x-b.x)<0.1&&Math.abs(a.y-b.y)<0.1;}
-function storageFull(){return Object.values(collected).reduce((a,b)=>a+b)>=capacity;}
-
-let rightDown=false;
-canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onmousedown=e=>{if(e.button===2)rightDown=true;}
-canvas.onmouseup=e=>{if(e.button===2)rightDown=false;}
-canvas.onclick=e=>{
- const r=canvas.getBoundingClientRect();
- let mx=e.clientX-r.left,my=e.clientY-r.top;
- player.target={
-  x:Math.floor((my-OFFSET_Y)/TILE_H+(mx-OFFSET_X)/TILE_W),
-  y:Math.floor((my-OFFSET_Y)/TILE_H-(mx-OFFSET_X)/TILE_W)
- };
+// ── Configuration ──
+const CFG = {
+  TILE_W: 64,
+  TILE_H: 32,
+  TILE_DEPTH: 12,
+  INITIAL_MAP: 10,
+  AUTOSAVE_INTERVAL: 30000,
+  BUILDING_DEFS: {
+    sawmill: { res: 'wood', rate: 0.5, baseCost: { wood: 30, stone: 15 }, icon: '🪵', label: 'Sawmill' },
+    quarry:  { res: 'stone', rate: 0.4, baseCost: { wood: 20, stone: 25 }, icon: '🪨', label: 'Quarry' },
+    forge:   { res: 'iron', rate: 0.3, baseCost: { stone: 30, iron: 10 }, icon: '🔥', label: 'Forge' },
+    mint:    { res: 'gold', rate: 0.2, baseCost: { iron: 20, gold: 5 }, icon: '🏦', label: 'Mint' },
+  },
+  ACHIEVEMENTS: [
+    { id:'first_wood', name:'Lumberjack', desc:'Collect your first wood', check: s => s.stats.totalWood >= 1 },
+    { id:'wood_50', name:'Timber Baron', desc:'Collect 50 wood total', check: s => s.stats.totalWood >= 50 },
+    { id:'first_stone', name:'Rock Solid', desc:'Unlock stone', check: s => s.unlocks.stone },
+    { id:'first_iron', name:'Iron Will', desc:'Unlock iron', check: s => s.unlocks.iron },
+    { id:'first_gold', name:'Gold Rush', desc:'Unlock gold', check: s => s.unlocks.gold },
+    { id:'worker_1', name:'Delegation', desc:'Hire your first worker', check: s => s.workers.length >= 1 },
+    { id:'worker_5', name:'Manager', desc:'Hire 5 workers', check: s => s.workers.length >= 5 },
+    { id:'coins_50', name:'Merchant', desc:'Earn 50 coins', check: s => s.stats.totalCoins >= 50 },
+    { id:'coins_500', name:'Tycoon', desc:'Earn 500 coins', check: s => s.stats.totalCoins >= 500 },
+    { id:'building_1', name:'Industrialist', desc:'Build your first building', check: s => s.buildings.length >= 1 },
+    { id:'expand_1', name:'Explorer', desc:'Expand the map', check: s => s.map.w > 10 },
+    { id:'trade_1', name:'Trader', desc:'Complete a trade', check: s => s.stats.trades >= 1 },
+    { id:'gold_100', name:'Midas Touch', desc:'Collect 100 gold total', check: s => s.stats.totalGold >= 100 },
+    { id:'total_1000', name:'Hoarder', desc:'Collect 1000 total resources', check: s => (s.stats.totalWood + s.stats.totalStone + s.stats.totalIron + s.stats.totalGold) >= 1000 },
+  ],
+  GRASS_COLORS: ['#3fa34d','#3b9c48','#348a3f','#2f7a38'],
+  GRASS_SIDE: ['#2d7a3a','#2a7235','#256830','#215e2b'],
+  RES_COLORS: {
+    wood:  { top:'#8B5E3C', side:'#6B4226', accent:'#1B6B2A' },
+    stone: { top:'#A0A0A0', side:'#707070', accent:'#B8B8B8' },
+    iron:  { top:'#C0C8D0', side:'#8890A0', accent:'#E8EEF4' },
+    gold:  { top:'#FFD700', side:'#CC9900', accent:'#FFF4B0' },
+  },
 };
 
-function playerMining(){
- if(!rightDown)return;
- let r=resources.find(r=>Math.abs(r.x-player.x)<=1&&Math.abs(r.y-player.y)<=1);
- if(!r)return;
- player.mineProgress+=miningSpeed;
- r.crack=player.mineProgress;
- if(player.mineProgress>=1){collect(r);player.mineProgress=0;}
+// ── Audio System ──
+const Audio = (() => {
+  let ctx, vol = 0.5;
+  function init() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+  function play(freq, dur, type = 'square') {
+    if (!ctx || vol <= 0) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol * 0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  }
+  return {
+    init,
+    setVolume(v) { vol = v; },
+    mine()    { init(); play(220 + Math.random() * 60, 0.08, 'triangle'); },
+    collect() { init(); play(600, 0.1); play(800, 0.1); },
+    buy()     { init(); play(500, 0.12); play(700, 0.08); },
+    error()   { init(); play(150, 0.2, 'sawtooth'); },
+    achieve() { init(); play(523, 0.15); setTimeout(() => play(659, 0.15), 100); setTimeout(() => play(784, 0.2), 200); },
+  };
+})();
+
+// ── State ──
+const S = {
+  map: { w: CFG.INITIAL_MAP, h: CFG.INITIAL_MAP },
+  camera: { x: 0, y: 0, zoom: 1, dragging: false, lx: 0, ly: 0 },
+  player: { x: 4, y: 4, tx: null, ty: null, mineProgress: 0 },
+  resources: [],
+  workers: [],
+  buildings: [],
+  collected: { wood: 0, stone: 0, iron: 0, gold: 0 },
+  coins: 0,
+  capacity: 40,
+  unlocks: { stone: false, iron: false, gold: false },
+  costs: {
+    worker: 10, pick: 10, speed: 20, mine: 25, store: 30,
+    goldSpawn: 8, mapExpand: 50,
+    buildings: { sawmill: 0, quarry: 0, forge: 0, mint: 0 },
+  },
+  levels: { pick: 1, goldSpawn: 1, speed: 0, mine: 0 },
+  speeds: { player: 3.5, worker: 2.8, mining: 0.4 },
+  stats: { totalWood: 0, totalStone: 0, totalIron: 0, totalGold: 0, totalCoins: 0, trades: 0 },
+  achievementsUnlocked: [],
+  particles: [],
+  floatingTexts: [],
+  gameStarted: false,
+  lastSave: 0,
+  lastTime: 0,
+  buildingAccum: { wood: 0, stone: 0, iron: 0, gold: 0 },
+};
+
+// ── Canvas ──
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const miniCanvas = document.getElementById('minimap');
+const miniCtx = miniCanvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ── Isometric Helpers ──
+function isoX(x, y) {
+  return (x - y) * CFG.TILE_W / 2 * S.camera.zoom + canvas.width / 2 + S.camera.x;
+}
+function isoY(x, y) {
+  return (x + y) * CFG.TILE_H / 2 * S.camera.zoom + 120 * S.camera.zoom + S.camera.y;
+}
+function iso(x, y) { return { x: isoX(x, y), y: isoY(x, y) }; }
+
+function screenToTile(sx, sy) {
+  const mx = (sx - canvas.width / 2 - S.camera.x) / S.camera.zoom;
+  const my = (sy - 120 * S.camera.zoom - S.camera.y) / S.camera.zoom;
+  const tx = (my / (CFG.TILE_H / 2) + mx / (CFG.TILE_W / 2)) / 2;
+  const ty = (my / (CFG.TILE_H / 2) - mx / (CFG.TILE_W / 2)) / 2;
+  return { x: Math.floor(tx), y: Math.floor(ty) };
 }
 
-function collect(r){
- if(storageFull())return;
- collected[r.type]++;
- resources=resources.filter(x=>x!==r);
- if(collected.wood>=5)unlocks.stone=true;
- if(collected.stone>=5)unlocks.iron=true;
- if(collected.iron>=4)unlocks.gold=true;
+// ── Rendering ──
+function drawTile(x, y) {
+  const z = S.camera.zoom;
+  const tw = CFG.TILE_W * z, th = CFG.TILE_H * z, td = CFG.TILE_DEPTH * z;
+  const p = iso(x, y);
+  const ci = (x + y) % 4;
+
+  // Top face
+  ctx.fillStyle = CFG.GRASS_COLORS[ci];
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x + tw / 2, p.y + th / 2);
+  ctx.lineTo(p.x, p.y + th);
+  ctx.lineTo(p.x - tw / 2, p.y + th / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Left face
+  ctx.fillStyle = CFG.GRASS_SIDE[ci];
+  ctx.beginPath();
+  ctx.moveTo(p.x - tw / 2, p.y + th / 2);
+  ctx.lineTo(p.x, p.y + th);
+  ctx.lineTo(p.x, p.y + th + td);
+  ctx.lineTo(p.x - tw / 2, p.y + th / 2 + td);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right face
+  const dark = CFG.GRASS_SIDE[(ci + 2) % 4];
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.moveTo(p.x + tw / 2, p.y + th / 2);
+  ctx.lineTo(p.x, p.y + th);
+  ctx.lineTo(p.x, p.y + th + td);
+  ctx.lineTo(p.x + tw / 2, p.y + th / 2 + td);
+  ctx.closePath();
+  ctx.fill();
 }
 
-function autoRespawn(){
- let c={wood:0,stone:0,iron:0,gold:0};
- resources.forEach(r=>c[r.type]++);
- if(c.wood<3)spawn("wood",3);
- if(unlocks.stone&&c.stone<3)spawn("stone",3);
- if(unlocks.iron&&c.iron<2)spawn("iron",2);
- if(unlocks.gold&&c.gold<goldSpawnLevel)spawn("gold",goldSpawnLevel);
+function drawResource(r) {
+  const z = S.camera.zoom;
+  const p = iso(r.x, r.y);
+  const col = CFG.RES_COLORS[r.type];
+  const cx = p.x, cy = p.y + CFG.TILE_H / 2 * z;
+
+  if (r.type === 'wood') {
+    // Tree trunk
+    ctx.fillStyle = col.side;
+    ctx.fillRect(cx - 3 * z, cy - 20 * z, 6 * z, 20 * z);
+    // Foliage layers
+    ctx.fillStyle = col.accent;
+    for (let i = 0; i < 3; i++) {
+      const s = (12 - i * 3) * z;
+      const oy = cy - (18 + i * 8) * z;
+      ctx.beginPath();
+      ctx.moveTo(cx, oy - s);
+      ctx.lineTo(cx + s, oy + s * 0.5);
+      ctx.lineTo(cx - s, oy + s * 0.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (r.type === 'stone') {
+    // Rock pile
+    ctx.fillStyle = col.side;
+    drawEllipse(cx, cy - 4 * z, 14 * z, 10 * z);
+    ctx.fillStyle = col.top;
+    drawEllipse(cx - 3 * z, cy - 8 * z, 10 * z, 7 * z);
+    ctx.fillStyle = col.accent;
+    drawEllipse(cx + 4 * z, cy - 10 * z, 7 * z, 5 * z);
+  } else if (r.type === 'iron') {
+    // Ore deposit
+    ctx.fillStyle = col.side;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 18 * z);
+    ctx.lineTo(cx + 12 * z, cy - 4 * z);
+    ctx.lineTo(cx + 6 * z, cy + 2 * z);
+    ctx.lineTo(cx - 8 * z, cy + 2 * z);
+    ctx.lineTo(cx - 12 * z, cy - 6 * z);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = col.accent;
+    ctx.fillRect(cx - 4 * z, cy - 14 * z, 6 * z, 4 * z);
+    ctx.fillRect(cx + 2 * z, cy - 10 * z, 4 * z, 3 * z);
+  } else if (r.type === 'gold') {
+    // Gold vein with sparkle
+    ctx.fillStyle = col.side;
+    drawEllipse(cx, cy - 4 * z, 13 * z, 9 * z);
+    ctx.fillStyle = col.top;
+    ctx.fillRect(cx - 6 * z, cy - 12 * z, 5 * z, 5 * z);
+    ctx.fillRect(cx + 1 * z, cy - 10 * z, 5 * z, 4 * z);
+    // Sparkle
+    ctx.fillStyle = col.accent;
+    const t = performance.now() / 300;
+    const sx = cx + Math.sin(t) * 5 * z;
+    const sy = cy - 14 * z + Math.cos(t) * 2 * z;
+    drawStar(sx, sy, 3 * z);
+  }
+
+  // Mining crack overlay
+  if (r.crack > 0) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 1.5 * z;
+    const cracks = Math.min(Math.floor(r.crack * 4), 3);
+    for (let i = 0; i <= cracks; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx - (6 - i * 3) * z, cy - (14 - i * 4) * z);
+      ctx.lineTo(cx + (4 + i * 2) * z, cy - (6 - i * 3) * z);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+  }
+
+  // Mining progress bar
+  if (r.crack > 0) {
+    const bw = 24 * z, bh = 4 * z;
+    const bx = cx - bw / 2, by = cy - 28 * z;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(bx, by, bw * Math.min(r.crack, 1), bh);
+  }
 }
 
-function spawn(t,n){
- for(let i=0;i<n;i++){
-  let x,y;
-  do{x=Math.random()*MAP_W|0;y=Math.random()*MAP_H|0;}
-  while(resources.some(r=>r.x==x&&r.y==y));
-  resources.push(new Resource(x,y,t));
- }
+function drawEntity(x, y, color, headColor, isWorker, bob) {
+  const z = S.camera.zoom;
+  const p = iso(x, y);
+  const cx = p.x, cy = p.y + CFG.TILE_H / 2 * z;
+  const bobY = Math.sin(bob) * 2 * z;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  drawEllipse(cx, cy + 2 * z, 8 * z, 4 * z);
+
+  // Body
+  ctx.fillStyle = color;
+  ctx.fillRect(cx - 5 * z, cy - 16 * z + bobY, 10 * z, 12 * z);
+
+  // Head
+  ctx.fillStyle = headColor;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 20 * z + bobY, 5 * z, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isWorker) {
+    // Hard hat
+    ctx.fillStyle = '#ffd94d';
+    ctx.fillRect(cx - 6 * z, cy - 26 * z + bobY, 12 * z, 3 * z);
+  }
 }
 
-/* ===== UI / SAVE / LOOP – UNVERÄNDERT ===== */
-function buyWorker(){if(collected.wood>=workerCost){collected.wood-=workerCost;workers.push(new Worker(workers.length));workerCost=Math.floor(workerCost*1.6);workerCostEl.innerText=workerCost;rebuildWorkerPanel();}}
-function upgradePick(){if(collected.stone>=pickCost){collected.stone-=pickCost;miningSpeed+=0.002;pickCost=Math.floor(pickCost*1.7);pickCostEl.innerText=pickCost;}}
-function placeWarehouse(){if(collected.wood>=20){collected.wood-=20;capacity+=40;}}
-function sellGold(){coins+=collected.gold*5;collected.gold=0;}
-function upgradeGoldSpawn(){if(collected.iron>=goldSpawnCost){collected.iron-=goldSpawnCost;goldSpawnLevel++;goldSpawnCost=Math.floor(goldSpawnCost*1.8);goldSpawnCostEl.innerText=goldSpawnCost;}}
-function expandMap(){if(coins>=mapExpandCost){coins-=mapExpandCost;MAP_W++;MAP_H++;mapExpandCost=Math.floor(mapExpandCost*1.7);mapCostEl.innerText=mapExpandCost;}}
-function upgradeSpeed(){if(coins>=speedCost){coins-=speedCost;moveSpeedPlayer+=0.003;moveSpeedWorker+=0.003;speedCost=Math.floor(speedCost*1.7);speedCostEl.innerText=speedCost;}}
-function upgradeMining(){if(coins>=mineCost){coins-=mineCost;miningSpeed+=0.003;mineCost=Math.floor(mineCost*1.8);mineCostEl.innerText=mineCost;}}
-function upgradeStorage(){if(coins>=storeCost){coins-=storeCost;capacity+=50;storeCost=Math.floor(storeCost*2);storeCostEl.innerText=storeCost;}}
-
-function rebuildWorkerPanel(){
- workerPanel.innerHTML="";
- workers.forEach(w=>{
-  workerPanel.innerHTML+=`Worker ${w.id}:
-  <select onchange="workers[${w.id}].type=this.value">
-   <option value="all">All</option>
-   <option value="wood">Wood</option>
-   <option value="stone">Stone</option>
-   <option value="iron">Iron</option>
-   <option value="gold">Gold</option>
-  </select><br>`;
- });
+function drawEllipse(cx, cy, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-function doTrade(){
- let f=tradeFrom.value,t=tradeTo.value,a=+tradeAmount.value;
- if(f===t||collected[f]<a)return;
- let r=Math.floor(a*0.25);
- collected[f]-=a;collected[t]+=r;
- tradeResult.innerText=`Received: ${r} ${t}`;
+function drawStar(cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const a = (Math.PI / 2) * i;
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.3, 0, Math.PI * 2);
+  ctx.fill();
 }
 
-function saveGame(){localStorage.setItem("isoIdleSave",JSON.stringify({MAP_W,MAP_H,player,workers,collected,coins,workerCost,pickCost,capacity,moveSpeedPlayer,moveSpeedWorker,miningSpeed,speedCost,mineCost,storeCost,goldSpawnLevel,goldSpawnCost,mapExpandCost,unlocks}));alert("Saved");}
-function loadGame(){
- let d=JSON.parse(localStorage.getItem("isoIdleSave"));if(!d)return;
- Object.assign(player,d.player);
- MAP_W=d.MAP_W;MAP_H=d.MAP_H;
- workers=d.workers.map((w,i)=>Object.assign(new Worker(i),w));
- Object.assign(collected,d.collected);
- coins=d.coins;
- workerCost=d.workerCost;pickCost=d.pickCost;capacity=d.capacity;
- moveSpeedPlayer=d.moveSpeedPlayer;moveSpeedWorker=d.moveSpeedWorker;miningSpeed=d.miningSpeed;
- speedCost=d.speedCost;mineCost=d.mineCost;storeCost=d.storeCost;
- goldSpawnLevel=d.goldSpawnLevel;goldSpawnCost=d.goldSpawnCost;mapExpandCost=d.mapExpandCost;
- unlocks=d.unlocks;
- workerCostEl.innerText=workerCost;
- pickCostEl.innerText=pickCost;
- goldSpawnCostEl.innerText=goldSpawnCost;
- mapCostEl.innerText=mapExpandCost;
- speedCostEl.innerText=speedCost;
- mineCostEl.innerText=mineCost;
- storeCostEl.innerText=storeCost;
- rebuildWorkerPanel();
- alert("Loaded");
+function drawBuilding(b) {
+  const z = S.camera.zoom;
+  const p = iso(b.x, b.y);
+  const cx = p.x, cy = p.y + CFG.TILE_H / 2 * z;
+  const def = CFG.BUILDING_DEFS[b.type];
+  const col = CFG.RES_COLORS[def.res];
+
+  // Building body
+  const w = 20 * z, h = 16 * z;
+  ctx.fillStyle = col.side;
+  ctx.fillRect(cx - w / 2, cy - h - 4 * z, w, h);
+  // Roof
+  ctx.fillStyle = col.top;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2 - 3 * z, cy - h - 4 * z);
+  ctx.lineTo(cx, cy - h - 14 * z);
+  ctx.lineTo(cx + w / 2 + 3 * z, cy - h - 4 * z);
+  ctx.closePath();
+  ctx.fill();
+  // Door
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(cx - 3 * z, cy - 10 * z, 6 * z, 6 * z);
 }
 
-function updateUI(){
- stats.innerText=`Wood:${collected.wood} Stone:${collected.stone} Iron:${collected.iron} Gold:${collected.gold} | Storage:${capacity} | Coins:${coins}`;
+// ── Particles ──
+function spawnParticles(x, y, color, count = 5) {
+  for (let i = 0; i < count; i++) {
+    S.particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 3,
+      vy: -Math.random() * 3 - 1,
+      life: 1,
+      color,
+      size: 2 + Math.random() * 3,
+    });
+  }
 }
 
-function loop(){
- if(!gameStarted){requestAnimationFrame(loop);return;}
- ctx.clearRect(0,0,canvas.width,canvas.height);
- drawGround();
- autoRespawn();
- resources.forEach(r=>r.draw());
- workers.forEach(w=>{w.update();w.draw();});
- if(player.target)move(player,player.target.x,player.target.y,moveSpeedPlayer);
- playerMining();
- drawPlayer();
- updateUI();
- requestAnimationFrame(loop);
+function spawnFloatingText(x, y, text, color = '#fff') {
+  S.floatingTexts.push({ x, y, text, color, life: 1.5 });
 }
 
-const workerCostEl=document.getElementById("workerCost");
-const pickCostEl=document.getElementById("pickCost");
-const goldSpawnCostEl=document.getElementById("goldSpawnCost");
-const mapCostEl=document.getElementById("mapCost");
-const speedCostEl=document.getElementById("speedCost");
-const mineCostEl=document.getElementById("mineCost");
-const storeCostEl=document.getElementById("storeCost");
+function updateParticles(dt) {
+  S.particles = S.particles.filter(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 4 * dt;
+    p.life -= dt * 2;
+    return p.life > 0;
+  });
+  S.floatingTexts = S.floatingTexts.filter(f => {
+    f.y -= 30 * dt;
+    f.life -= dt;
+    return f.life > 0;
+  });
+}
 
-spawn("wood",5);
-loop();
+function drawParticles() {
+  const z = S.camera.zoom;
+  for (const p of S.particles) {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2 * z, p.y - p.size / 2 * z, p.size * z, p.size * z);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.font = `bold ${14 * z}px 'Segoe UI',sans-serif`;
+  ctx.textAlign = 'center';
+  for (const f of S.floatingTexts) {
+    ctx.globalAlpha = Math.min(f.life, 1);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ── Game Logic ──
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+function totalStored() { return S.collected.wood + S.collected.stone + S.collected.iron + S.collected.gold; }
+function storageFull() { return totalStored() >= S.capacity; }
+
+function moveToward(obj, tx, ty, speed, dt) {
+  const dx = tx - obj.x, dy = ty - obj.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 0.05) { obj.x = tx; obj.y = ty; return true; }
+  const step = Math.min(speed * dt, d);
+  obj.x += (dx / d) * step;
+  obj.y += (dy / d) * step;
+  return false;
+}
+
+function collect(r) {
+  if (storageFull()) return false;
+  S.collected[r.type]++;
+  S.stats['total' + r.type.charAt(0).toUpperCase() + r.type.slice(1)]++;
+  S.resources = S.resources.filter(x => x !== r);
+
+  const p = iso(r.x, r.y);
+  const col = CFG.RES_COLORS[r.type].top;
+  spawnParticles(p.x, p.y + CFG.TILE_H / 2 * S.camera.zoom - 10 * S.camera.zoom, col, 8);
+  spawnFloatingText(p.x, p.y, `+1 ${r.type}`, col);
+  Audio.collect();
+
+  if (S.collected.wood >= 5) S.unlocks.stone = true;
+  if (S.collected.stone >= 5) S.unlocks.iron = true;
+  if (S.collected.iron >= 4) S.unlocks.gold = true;
+  return true;
+}
+
+function autoRespawn() {
+  const c = { wood: 0, stone: 0, iron: 0, gold: 0 };
+  S.resources.forEach(r => c[r.type]++);
+  if (c.wood < 4) spawn('wood', 2);
+  if (S.unlocks.stone && c.stone < 3) spawn('stone', 2);
+  if (S.unlocks.iron && c.iron < 2) spawn('iron', 2);
+  if (S.unlocks.gold && c.gold < S.levels.goldSpawn) spawn('gold', 1);
+}
+
+function spawn(type, n) {
+  for (let i = 0; i < n; i++) {
+    let x, y, attempts = 0;
+    do {
+      x = Math.floor(Math.random() * S.map.w);
+      y = Math.floor(Math.random() * S.map.h);
+      attempts++;
+    } while (attempts < 100 && (
+      S.resources.some(r => r.x === x && r.y === y) ||
+      S.buildings.some(b => b.x === x && b.y === y)
+    ));
+    if (attempts < 100) S.resources.push({ x, y, type, crack: 0 });
+  }
+}
+
+// ── Player Mining ──
+let rightDown = false;
+
+function playerMining(dt) {
+  if (!rightDown) return;
+  const r = S.resources.find(r => Math.abs(r.x - S.player.x) <= 1 && Math.abs(r.y - S.player.y) <= 1);
+  if (!r) return;
+  S.player.mineProgress += S.speeds.mining * dt;
+  r.crack = S.player.mineProgress;
+
+  if (Math.random() < 0.3) {
+    const p = iso(r.x, r.y);
+    Audio.mine();
+    spawnParticles(p.x, p.y + CFG.TILE_H / 2 * S.camera.zoom - 5 * S.camera.zoom, '#aaa', 2);
+  }
+
+  if (S.player.mineProgress >= 1) {
+    collect(r);
+    S.player.mineProgress = 0;
+  }
+}
+
+// ── Worker Logic ──
+function updateWorkers(dt) {
+  // Build a set of resources already claimed by another worker
+  const claimed = new Set();
+  for (const w of S.workers) {
+    if (w.target && S.resources.includes(w.target)) {
+      claimed.add(w.target);
+    }
+  }
+
+  for (const w of S.workers) {
+    // Check if current target is still valid
+    if (w.target && !S.resources.includes(w.target)) {
+      w.target = null;
+      w.mineProgress = 0;
+    }
+
+    // Find a new target if needed — skip resources claimed by other workers
+    if (!w.target) {
+      let best = null, bestD = Infinity;
+      for (const r of S.resources) {
+        if (w.assignedType !== 'all' && r.type !== w.assignedType) continue;
+        if (claimed.has(r)) continue; // another worker already has this one
+        const d = dist(w, r);
+        if (d < bestD) { bestD = d; best = r; }
+      }
+      w.target = best;
+      w.mineProgress = 0;
+      if (best) claimed.add(best); // mark it so later workers in this loop won't pick it
+    }
+
+    if (!w.target) continue;
+
+    const arrived = moveToward(w, w.target.x, w.target.y, S.speeds.worker, dt);
+    w.bobTime = (w.bobTime || 0) + dt * 8;
+
+    if (arrived || dist(w, w.target) < 0.15) {
+      w.mineProgress += S.speeds.mining * dt;
+      w.target.crack = Math.max(w.target.crack, w.mineProgress);
+
+      if (w.mineProgress >= 1) {
+        collect(w.target);
+        w.mineProgress = 0;
+        w.target = null;
+      }
+    }
+  }
+}
+
+// ── Building Production ──
+function updateBuildings(dt) {
+  for (const b of S.buildings) {
+    const def = CFG.BUILDING_DEFS[b.type];
+    S.buildingAccum[def.res] += def.rate * dt;
+    if (S.buildingAccum[def.res] >= 1 && !storageFull()) {
+      const amt = Math.floor(S.buildingAccum[def.res]);
+      S.collected[def.res] += amt;
+      S.stats['total' + def.res.charAt(0).toUpperCase() + def.res.slice(1)] += amt;
+      S.buildingAccum[def.res] -= amt;
+    }
+  }
+}
+
+// ── Achievement System ──
+function checkAchievements() {
+  for (const a of CFG.ACHIEVEMENTS) {
+    if (S.achievementsUnlocked.includes(a.id)) continue;
+    if (a.check(S)) {
+      S.achievementsUnlocked.push(a.id);
+      toast(`Achievement: ${a.name}!`, 'gold');
+      Audio.achieve();
+    }
+  }
+}
+
+// ── Toast Notifications ──
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ── Minimap ──
+function drawMinimap() {
+  const mw = miniCanvas.width, mh = miniCanvas.height;
+  miniCtx.fillStyle = '#111827';
+  miniCtx.fillRect(0, 0, mw, mh);
+
+  const scale = Math.min(mw / S.map.w, mh / S.map.h) * 0.9;
+  const ox = (mw - S.map.w * scale) / 2;
+  const oy = (mh - S.map.h * scale) / 2;
+
+  // Tiles
+  miniCtx.fillStyle = '#2d5a3a';
+  miniCtx.fillRect(ox, oy, S.map.w * scale, S.map.h * scale);
+
+  // Resources
+  for (const r of S.resources) {
+    miniCtx.fillStyle = CFG.RES_COLORS[r.type].top;
+    miniCtx.fillRect(ox + r.x * scale, oy + r.y * scale, scale * 0.8, scale * 0.8);
+  }
+
+  // Buildings
+  for (const b of S.buildings) {
+    miniCtx.fillStyle = '#60a5fa';
+    miniCtx.fillRect(ox + b.x * scale, oy + b.y * scale, scale, scale);
+  }
+
+  // Player
+  miniCtx.fillStyle = '#ff5555';
+  miniCtx.fillRect(ox + S.player.x * scale - 1, oy + S.player.y * scale - 1, 3, 3);
+
+  // Workers
+  miniCtx.fillStyle = '#2fa9ff';
+  for (const w of S.workers) {
+    miniCtx.fillRect(ox + w.x * scale - 1, oy + w.y * scale - 1, 2, 2);
+  }
+}
+
+// ── Game Actions ──
+const G = {
+  buyWorker() {
+    if (S.collected.wood < S.costs.worker) { Audio.error(); return; }
+    S.collected.wood -= S.costs.worker;
+    S.workers.push({ id: S.workers.length, x: S.player.x, y: S.player.y, assignedType: 'all', target: null, mineProgress: 0, bobTime: 0 });
+    S.costs.worker = Math.floor(S.costs.worker * 1.6);
+    Audio.buy();
+    toast('Worker hired!', 'success');
+    rebuildWorkerPanel();
+  },
+
+  upgradePick() {
+    if (S.collected.stone < S.costs.pick) { Audio.error(); return; }
+    S.collected.stone -= S.costs.pick;
+    S.speeds.mining += 0.08;
+    S.levels.pick++;
+    S.costs.pick = Math.floor(S.costs.pick * 1.7);
+    Audio.buy();
+    toast('Pickaxe upgraded!', 'success');
+  },
+
+  upgradeStorage() {
+    if (S.coins < S.costs.store) { Audio.error(); return; }
+    S.coins -= S.costs.store;
+    S.capacity += 50;
+    S.costs.store = Math.floor(S.costs.store * 2);
+    Audio.buy();
+    toast('Storage expanded!', 'success');
+  },
+
+  upgradeGoldSpawn() {
+    if (S.collected.iron < S.costs.goldSpawn) { Audio.error(); return; }
+    S.collected.iron -= S.costs.goldSpawn;
+    S.levels.goldSpawn++;
+    S.costs.goldSpawn = Math.floor(S.costs.goldSpawn * 1.8);
+    Audio.buy();
+    toast('More gold veins!', 'success');
+  },
+
+  upgradeSpeed() {
+    if (S.coins < S.costs.speed) { Audio.error(); return; }
+    S.coins -= S.costs.speed;
+    S.speeds.player += 0.5;
+    S.speeds.worker += 0.4;
+    S.levels.speed++;
+    S.costs.speed = Math.floor(S.costs.speed * 1.7);
+    Audio.buy();
+    toast('Movement speed increased!', 'success');
+  },
+
+  upgradeMining() {
+    if (S.coins < S.costs.mine) { Audio.error(); return; }
+    S.coins -= S.costs.mine;
+    S.speeds.mining += 0.1;
+    S.levels.mine++;
+    S.costs.mine = Math.floor(S.costs.mine * 1.8);
+    Audio.buy();
+    toast('Mining speed increased!', 'success');
+  },
+
+  expandMap() {
+    if (S.coins < S.costs.mapExpand) { Audio.error(); return; }
+    S.coins -= S.costs.mapExpand;
+    S.map.w += 2; S.map.h += 2;
+    S.costs.mapExpand = Math.floor(S.costs.mapExpand * 1.7);
+    Audio.buy();
+    toast('Map expanded!', 'success');
+  },
+
+  sellGold() {
+    if (S.collected.gold <= 0) return;
+    const earned = S.collected.gold * 5;
+    S.coins += earned;
+    S.stats.totalCoins += earned;
+    toast(`Sold gold for ${earned} coins!`, 'gold');
+    Audio.buy();
+    S.collected.gold = 0;
+  },
+
+  buyBuilding(type) {
+    const def = CFG.BUILDING_DEFS[type];
+    const count = S.buildings.filter(b => b.type === type).length;
+    const mult = Math.pow(1.8, count);
+    for (const [res, amt] of Object.entries(def.baseCost)) {
+      const cost = Math.floor(amt * mult);
+      if ((S.collected[res] || 0) < cost) { Audio.error(); return; }
+    }
+    for (const [res, amt] of Object.entries(def.baseCost)) {
+      S.collected[res] -= Math.floor(amt * mult);
+    }
+    // Find empty tile
+    let bx, by, attempts = 0;
+    do {
+      bx = Math.floor(Math.random() * S.map.w);
+      by = Math.floor(Math.random() * S.map.h);
+      attempts++;
+    } while (attempts < 100 && (
+      S.resources.some(r => r.x === bx && r.y === by) ||
+      S.buildings.some(b => b.x === bx && b.y === by)
+    ));
+    S.buildings.push({ type, x: bx, y: by });
+    Audio.buy();
+    toast(`${def.label} built!`, 'success');
+    rebuildBuildingList();
+  },
+
+  doTrade() {
+    const from = document.getElementById('tradeFrom').value;
+    const to = document.getElementById('tradeTo').value;
+    const amt = parseInt(document.getElementById('tradeAmount').value) || 0;
+    if (from === to || amt <= 0 || S.collected[from] < amt) {
+      Audio.error();
+      document.getElementById('tradeResult').textContent = 'Invalid trade';
+      return;
+    }
+    const received = Math.max(1, Math.floor(amt * 0.25));
+    S.collected[from] -= amt;
+    if (!storageFull()) {
+      S.collected[to] += received;
+      S.stats.trades++;
+      document.getElementById('tradeResult').textContent = `Received ${received} ${to}`;
+      Audio.buy();
+    }
+  },
+
+  saveGame() {
+    const data = {
+      map: S.map, player: { x: S.player.x, y: S.player.y },
+      collected: S.collected, coins: S.coins, capacity: S.capacity,
+      unlocks: S.unlocks, costs: S.costs, levels: S.levels, speeds: S.speeds,
+      stats: S.stats, achievementsUnlocked: S.achievementsUnlocked,
+      workers: S.workers.map(w => ({ id: w.id, x: w.x, y: w.y, assignedType: w.assignedType })),
+      buildings: S.buildings,
+      savedAt: Date.now(),
+    };
+    localStorage.setItem('isoIdleSave2', JSON.stringify(data));
+    S.lastSave = performance.now();
+    toast('Game saved!', 'info');
+  },
+};
+
+// ── Save / Load ──
+function loadGame() {
+  const raw = localStorage.getItem('isoIdleSave2');
+  if (!raw) { toast('No save found', 'info'); return; }
+  const d = JSON.parse(raw);
+  S.map = d.map;
+  S.player.x = d.player.x; S.player.y = d.player.y;
+  Object.assign(S.collected, d.collected);
+  S.coins = d.coins; S.capacity = d.capacity;
+  Object.assign(S.unlocks, d.unlocks);
+  Object.assign(S.costs, d.costs);
+  Object.assign(S.levels, d.levels);
+  Object.assign(S.speeds, d.speeds);
+  Object.assign(S.stats, d.stats);
+  S.achievementsUnlocked = d.achievementsUnlocked || [];
+  S.workers = (d.workers || []).map(w => ({ ...w, target: null, mineProgress: 0, bobTime: 0 }));
+  S.buildings = d.buildings || [];
+
+  // Offline progress
+  if (d.savedAt) {
+    const elapsed = (Date.now() - d.savedAt) / 1000;
+    if (elapsed > 10) {
+      let offlineGain = {};
+      for (const b of S.buildings) {
+        const def = CFG.BUILDING_DEFS[b.type];
+        const amt = Math.floor(def.rate * elapsed * 0.5); // 50% offline efficiency
+        offlineGain[def.res] = (offlineGain[def.res] || 0) + amt;
+      }
+      let totalGained = 0;
+      for (const [res, amt] of Object.entries(offlineGain)) {
+        const canStore = Math.max(0, S.capacity - totalStored());
+        const gained = Math.min(amt, canStore);
+        S.collected[res] += gained;
+        totalGained += gained;
+      }
+      if (totalGained > 0) {
+        toast(`Welcome back! Gained ${totalGained} resources while away.`, 'success');
+      }
+    }
+  }
+
+  startGame();
+  rebuildWorkerPanel();
+  rebuildBuildingList();
+}
+
+function startGame() {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('gameWrap').style.display = 'block';
+  S.gameStarted = true;
+  resizeCanvas();
+  Audio.init();
+}
+
+// ── UI Updates ──
+function updateHUD() {
+  document.getElementById('dWood').textContent = S.collected.wood;
+  document.getElementById('dStone').textContent = S.collected.stone;
+  document.getElementById('dIron').textContent = S.collected.iron;
+  document.getElementById('dGold').textContent = S.collected.gold;
+  document.getElementById('dCoins').textContent = S.coins;
+
+  const used = totalStored();
+  document.getElementById('dUsed').textContent = used;
+  document.getElementById('dCap').textContent = S.capacity;
+  document.getElementById('storageFill').style.width = Math.min(100, (used / S.capacity) * 100) + '%';
+
+  // Cost displays
+  document.getElementById('workerCostD').textContent = S.costs.worker + ' Wood';
+  document.getElementById('pickCostD').textContent = S.costs.pick + ' Stone';
+  document.getElementById('storeCostD').textContent = S.costs.store + ' Coins';
+  document.getElementById('goldSpawnCostD').textContent = S.costs.goldSpawn + ' Iron';
+  document.getElementById('speedCostD').textContent = S.costs.speed + ' Coins';
+  document.getElementById('mineCostD').textContent = S.costs.mine + ' Coins';
+  document.getElementById('mapCostD').textContent = S.costs.mapExpand + ' Coins';
+  document.getElementById('pickLv').textContent = S.levels.pick;
+  document.getElementById('goldLv').textContent = S.levels.goldSpawn;
+
+  // Building costs
+  for (const [type, def] of Object.entries(CFG.BUILDING_DEFS)) {
+    const count = S.buildings.filter(b => b.type === type).length;
+    const mult = Math.pow(1.8, count);
+    const parts = Object.entries(def.baseCost).map(([r, a]) => Math.floor(a * mult) + ' ' + r).join(', ');
+    const el = document.getElementById(type + 'CostD');
+    if (el) el.textContent = parts;
+  }
+
+  // Affordable highlighting
+  updateAffordable('btnWorker', S.collected.wood >= S.costs.worker);
+  updateAffordable('btnPick', S.collected.stone >= S.costs.pick);
+  updateAffordable('btnStorage', S.coins >= S.costs.store);
+  updateAffordable('btnGoldSpawn', S.collected.iron >= S.costs.goldSpawn);
+  updateAffordable('btnSpeed', S.coins >= S.costs.speed);
+  updateAffordable('btnMining', S.coins >= S.costs.mine);
+  updateAffordable('btnExpand', S.coins >= S.costs.mapExpand);
+
+  for (const type of Object.keys(CFG.BUILDING_DEFS)) {
+    const def = CFG.BUILDING_DEFS[type];
+    const count = S.buildings.filter(b => b.type === type).length;
+    const mult = Math.pow(1.8, count);
+    let canAfford = true;
+    for (const [res, amt] of Object.entries(def.baseCost)) {
+      if ((S.collected[res] || 0) < Math.floor(amt * mult)) canAfford = false;
+    }
+    updateAffordable('btn' + type.charAt(0).toUpperCase() + type.slice(1), canAfford);
+  }
+}
+
+function updateAffordable(id, affordable) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('affordable', affordable);
+}
+
+function rebuildWorkerPanel() {
+  const panel = document.getElementById('workerPanel');
+  if (S.workers.length === 0) {
+    panel.innerHTML = '<i style="color:#6b7280">No workers hired yet</i>';
+    return;
+  }
+  panel.innerHTML = S.workers.map((w, i) =>
+    `<div class="worker-row">
+      <span>#${w.id + 1}</span>
+      <select onchange="S.workers[${i}].assignedType=this.value;S.workers[${i}].target=null">
+        <option value="all" ${w.assignedType === 'all' ? 'selected' : ''}>All</option>
+        <option value="wood" ${w.assignedType === 'wood' ? 'selected' : ''}>Wood</option>
+        <option value="stone" ${w.assignedType === 'stone' ? 'selected' : ''}>Stone</option>
+        <option value="iron" ${w.assignedType === 'iron' ? 'selected' : ''}>Iron</option>
+        <option value="gold" ${w.assignedType === 'gold' ? 'selected' : ''}>Gold</option>
+      </select>
+    </div>`
+  ).join('');
+}
+
+function rebuildBuildingList() {
+  const el = document.getElementById('buildingList');
+  if (S.buildings.length === 0) {
+    el.innerHTML = '<i style="color:#6b7280">No buildings yet</i>';
+    return;
+  }
+  const counts = {};
+  for (const b of S.buildings) {
+    counts[b.type] = (counts[b.type] || 0) + 1;
+  }
+  el.innerHTML = Object.entries(counts).map(([type, count]) => {
+    const def = CFG.BUILDING_DEFS[type];
+    return `<div style="padding:4px 0;border-bottom:1px solid #1e293b">${def.icon} ${def.label} x${count} <span style="color:#6b7280">(+${(def.rate * count).toFixed(1)} ${def.res}/s)</span></div>`;
+  }).join('');
+}
+
+function renderAchievements() {
+  const el = document.getElementById('achieveList');
+  el.innerHTML = CFG.ACHIEVEMENTS.map(a => {
+    const unlocked = S.achievementsUnlocked.includes(a.id);
+    return `<div class="achievement ${unlocked ? 'unlocked' : ''}">
+      <div class="ach-name">${unlocked ? '&#11088; ' : '&#128274; '}${a.name}</div>
+      <div class="ach-desc">${a.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Tabs ──
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-body').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'achieve') renderAchievements();
+  });
+});
+
+// ── Input ──
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 2) {
+    S.camera.dragging = true;
+    S.camera.lx = e.clientX;
+    S.camera.ly = e.clientY;
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (S.camera.dragging) {
+    S.camera.x += e.clientX - S.camera.lx;
+    S.camera.y += e.clientY - S.camera.ly;
+    S.camera.lx = e.clientX;
+    S.camera.ly = e.clientY;
+  }
+});
+
+canvas.addEventListener('mouseup', e => {
+  if (e.button === 2) S.camera.dragging = false;
+  if (e.button === 0) rightDown = false;
+});
+
+canvas.addEventListener('click', e => {
+  if (!S.gameStarted) return;
+  const rect = canvas.getBoundingClientRect();
+  const tile = screenToTile(e.clientX - rect.left, e.clientY - rect.top);
+  if (tile.x >= 0 && tile.x < S.map.w && tile.y >= 0 && tile.y < S.map.h) {
+    S.player.tx = tile.x;
+    S.player.ty = tile.y;
+    S.player.mineProgress = 0;
+  }
+  Audio.init();
+});
+
+// Right-click to mine (hold)
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 2) rightDown = true;
+});
+
+window.addEventListener('mouseup', e => {
+  if (e.button === 2) { S.camera.dragging = false; rightDown = false; }
+});
+
+// Zoom
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const oldZoom = S.camera.zoom;
+  S.camera.zoom = Math.max(0.4, Math.min(2.5, S.camera.zoom - e.deltaY * 0.001));
+  // Zoom toward cursor
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  S.camera.x = mx - (mx - S.camera.x) * (S.camera.zoom / oldZoom);
+  S.camera.y = my - (my - S.camera.y) * (S.camera.zoom / oldZoom);
+}, { passive: false });
+
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+  if (e.key === 's' && !e.ctrlKey) G.saveGame();
+  if (e.key === 'g') G.sellGold();
+});
+
+// ── Main Loop ──
+let lastFrameTime = 0;
+let hudTimer = 0;
+let achieveTimer = 0;
+let bobTime = 0;
+
+function loop(timestamp) {
+  requestAnimationFrame(loop);
+  if (!S.gameStarted) return;
+
+  const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
+  lastFrameTime = timestamp;
+  bobTime += dt * 6;
+
+  // ── Update ──
+  if (S.player.tx !== null && S.player.ty !== null) {
+    const arrived = moveToward(S.player, S.player.tx, S.player.ty, S.speeds.player, dt);
+    if (arrived) { S.player.tx = null; S.player.ty = null; }
+  }
+
+  playerMining(dt);
+  updateWorkers(dt);
+  updateBuildings(dt);
+  autoRespawn();
+  updateParticles(dt);
+
+  // Periodic checks
+  hudTimer += dt;
+  if (hudTimer > 0.15) { updateHUD(); hudTimer = 0; }
+
+  achieveTimer += dt;
+  if (achieveTimer > 2) { checkAchievements(); achieveTimer = 0; }
+
+  // Auto-save
+  if (performance.now() - S.lastSave > CFG.AUTOSAVE_INTERVAL) {
+    G.saveGame();
+  }
+
+  // ── Render ──
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Grid background hint
+  ctx.fillStyle = '#0f1723';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Sort all drawable entities by y for proper depth
+  const drawables = [];
+
+  // Draw ground tiles
+  for (let y = 0; y < S.map.h; y++) {
+    for (let x = 0; x < S.map.w; x++) {
+      drawTile(x, y);
+    }
+  }
+
+  // Collect entities for depth sorting
+  for (const r of S.resources) drawables.push({ type: 'resource', y: r.x + r.y, data: r });
+  for (const b of S.buildings) drawables.push({ type: 'building', y: b.x + b.y, data: b });
+  drawables.push({ type: 'player', y: S.player.x + S.player.y, data: S.player });
+  for (const w of S.workers) drawables.push({ type: 'worker', y: w.x + w.y, data: w });
+
+  // Sort by isometric depth
+  drawables.sort((a, b) => a.y - b.y);
+
+  for (const d of drawables) {
+    if (d.type === 'resource') drawResource(d.data);
+    else if (d.type === 'building') drawBuilding(d.data);
+    else if (d.type === 'player') drawEntity(d.data.x, d.data.y, '#dc2626', '#fca5a5', false, bobTime);
+    else if (d.type === 'worker') drawEntity(d.data.x, d.data.y, '#2563eb', '#93c5fd', true, d.data.bobTime || bobTime);
+  }
+
+  drawParticles();
+
+  // Hover highlight
+  const rect = canvas.getBoundingClientRect();
+  // (Computed in mousemove if needed)
+
+  // Minimap
+  drawMinimap();
+}
+
+// ── Init ──
+spawn('wood', 6);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
