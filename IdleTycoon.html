@@ -741,18 +741,35 @@ function playerMining(dt) {
 
 // ── Worker Logic ──
 function updateWorkers(dt) {
+  // Build a set of resources already claimed by another worker
+  const claimed = new Set();
   for (const w of S.workers) {
-    // Find target
-    if (!w.target || !S.resources.some(r => r.x === w.target.x && r.y === w.target.y && r.type === w.target.type)) {
+    if (w.target && S.resources.includes(w.target)) {
+      claimed.add(w.target);
+    }
+  }
+
+  for (const w of S.workers) {
+    // Check if current target is still valid
+    if (w.target && !S.resources.includes(w.target)) {
+      w.target = null;
+      w.mineProgress = 0;
+    }
+
+    // Find a new target if needed — skip resources claimed by other workers
+    if (!w.target) {
       let best = null, bestD = Infinity;
       for (const r of S.resources) {
         if (w.assignedType !== 'all' && r.type !== w.assignedType) continue;
+        if (claimed.has(r)) continue; // another worker already has this one
         const d = dist(w, r);
         if (d < bestD) { bestD = d; best = r; }
       }
       w.target = best;
       w.mineProgress = 0;
+      if (best) claimed.add(best); // mark it so later workers in this loop won't pick it
     }
+
     if (!w.target) continue;
 
     const arrived = moveToward(w, w.target.x, w.target.y, S.speeds.worker, dt);
