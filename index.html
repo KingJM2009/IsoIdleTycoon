@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KingJM Games</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+  :root{
+    --bg:#0a0e14;
+    --surface:#141a24;
+    --surface2:#1c2433;
+    --border:#2a3545;
+    --accent:#4f8cff;
+    --accent-glow:rgba(79,140,255,.15);
+    --text:#e8ecf2;
+    --text-muted:#8892a4;
+    --radius:12px;
+  }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    line-height:1.6;
+    min-height:100vh;
+  }
+
+  /* --- NAV --- */
+  nav{
+    position:sticky;top:0;z-index:100;
+    background:rgba(10,14,20,.85);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    padding:0 2rem;
+  }
+  .nav-inner{
+    max-width:1200px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;
+    height:64px;
+  }
+  .logo{
+    font-size:1.3rem;font-weight:700;
+    background:linear-gradient(135deg,var(--accent),#a78bfa);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    letter-spacing:-.5px;
+  }
+  .nav-links{display:flex;gap:2rem;list-style:none;}
+  .nav-links a{
+    color:var(--text-muted);text-decoration:none;font-size:.9rem;
+    transition:color .2s;
+  }
+  .nav-links a:hover{color:var(--text);}
+
+  /* --- HERO --- */
+  .hero{
+    text-align:center;
+    padding:5rem 2rem 3rem;
+    background:radial-gradient(ellipse at 50% 0%,var(--accent-glow),transparent 70%);
+  }
+  .hero h1{
+    font-size:clamp(2rem,5vw,3.2rem);
+    font-weight:800;
+    letter-spacing:-.5px;
+    margin-bottom:.75rem;
+  }
+  .hero h1 span{
+    background:linear-gradient(135deg,var(--accent),#a78bfa);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .hero p{
+    color:var(--text-muted);
+    font-size:1.1rem;
+    max-width:520px;
+    margin:0 auto 2rem;
+  }
+
+  /* --- GAMES GRID --- */
+  .section{
+    max-width:1200px;margin:0 auto;
+    padding:2rem 2rem 4rem;
+  }
+  .section-title{
+    font-size:1.4rem;font-weight:700;
+    margin-bottom:1.5rem;
+    display:flex;align-items:center;gap:.5rem;
+  }
+  .section-title::before{
+    content:'';display:block;width:4px;height:24px;
+    background:var(--accent);border-radius:2px;
+  }
+
+  .games-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
+    gap:1.5rem;
+  }
+
+  .game-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    transition:transform .25s,border-color .25s,box-shadow .25s;
+    display:flex;flex-direction:column;
+  }
+  .game-card:hover{
+    transform:translateY(-4px);
+    border-color:var(--accent);
+    box-shadow:0 8px 30px rgba(79,140,255,.12);
+  }
+
+  .game-thumb{
+    position:relative;
+    width:100%;aspect-ratio:16/9;
+    overflow:hidden;
+    background:var(--surface2);
+  }
+  .game-thumb canvas,
+  .game-thumb img{
+    width:100%;height:100%;object-fit:cover;
+    display:block;
+  }
+  .game-thumb .thumb-overlay{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(10,14,20,.5);
+    opacity:0;transition:opacity .25s;
+  }
+  .game-card:hover .thumb-overlay{opacity:1;}
+  .play-icon{
+    width:56px;height:56px;border-radius:50%;
+    background:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 20px rgba(79,140,255,.4);
+  }
+  .play-icon svg{fill:#fff;width:24px;height:24px;margin-left:3px;}
+
+  .game-info{padding:1.25rem;flex:1;display:flex;flex-direction:column;}
+  .game-info h3{font-size:1.1rem;margin-bottom:.4rem;}
+  .game-info p{color:var(--text-muted);font-size:.88rem;flex:1;margin-bottom:1rem;}
+
+  .tag-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;}
+  .tag{
+    font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;
+    padding:3px 10px;border-radius:20px;
+    background:var(--accent-glow);color:var(--accent);
+    border:1px solid rgba(79,140,255,.2);
+  }
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+    padding:.65rem 1.4rem;
+    border:none;border-radius:8px;
+    font-size:.9rem;font-weight:600;
+    cursor:pointer;text-decoration:none;
+    transition:background .2s,transform .1s;
+  }
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#3a7af0;}
+  .btn-primary:active{transform:scale(.97);}
+  .btn-secondary{
+    background:transparent;color:var(--text-muted);
+    border:1px solid var(--border);
+  }
+  .btn-secondary:hover{border-color:var(--text-muted);color:var(--text);}
+
+  .card-actions{display:flex;gap:.75rem;}
+
+  /* --- COMING SOON CARD --- */
+  .game-card.coming-soon .game-thumb{
+    display:flex;align-items:center;justify-content:center;
+    font-size:3rem;
+  }
+  .game-card.coming-soon{opacity:.6;}
+  .game-card.coming-soon:hover{
+    transform:none;border-color:var(--border);
+    box-shadow:none;
+  }
+
+  /* --- FOOTER --- */
+  footer{
+    text-align:center;
+    padding:2rem;
+    border-top:1px solid var(--border);
+    color:var(--text-muted);
+    font-size:.82rem;
+  }
+
+  /* --- PREVIEW CANVAS --- */
+  .preview-canvas{
+    width:100%;height:100%;
+    image-rendering:pixelated;
+  }
+
+  /* --- RESPONSIVE --- */
+  @media(max-width:600px){
+    .nav-links{display:none;}
+    .games-grid{grid-template-columns:1fr;}
+    .hero{padding:3rem 1.5rem 2rem;}
+  }
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">KingJM Games</div>
+    <ul class="nav-links">
+      <li><a href="#games">Spiele</a></li>
+      <li><a href="#about">Info</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Willkommen bei <span>KingJM Games</span></h1>
+  <p>Entdecke meine Spiele-Sammlung. Klicke auf ein Spiel, um direkt loszulegen!</p>
+</div>
+
+<!-- GAMES -->
+<section class="section" id="games">
+  <div class="section-title">Meine Spiele</div>
+
+  <div class="games-grid">
+
+    <!-- ISO IDLE TYCOON -->
+    <div class="game-card">
+      <div class="game-thumb">
+        <canvas class="preview-canvas" id="previewCanvas"></canvas>
+        <div class="thumb-overlay">
+          <div class="play-icon">
+            <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="game-info">
+        <h3>Iso Idle Tycoon</h3>
+        <div class="tag-row">
+          <span class="tag">Idle</span>
+          <span class="tag">Isometrisch</span>
+          <span class="tag">Strategie</span>
+        </div>
+        <p>Baue Ressourcen ab, stelle Arbeiter ein und erweitere dein isometrisches Imperium. Tausche Rohstoffe und kaufe Upgrades!</p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="IdleTycoon.html">Spielen</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMING SOON PLACEHOLDER -->
+    <div class="game-card coming-soon">
+      <div class="game-thumb">
+        <span>🎮</span>
+      </div>
+      <div class="game-info">
+        <h3>Neues Spiel</h3>
+        <div class="tag-row">
+          <span class="tag">Coming Soon</span>
+        </div>
+        <p>Hier erscheint bald ein neues Spiel. Schau wieder vorbei!</p>
+        <div class="card-actions">
+          <span class="btn btn-secondary" style="cursor:default;">Bald verfügbar</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section" id="about">
+  <div class="section-title">Info</div>
+  <p style="color:var(--text-muted);max-width:600px;">
+    Diese Seite zeigt meine selbst entwickelten Browser-Spiele.
+    Alle Spiele laufen direkt im Browser &ndash; kein Download nötig.
+    Viel Spaß beim Spielen!
+  </p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  &copy; 2025 KingJM Games &mdash; Alle Rechte vorbehalten.
+</footer>
+
+<!-- MINI ISOMETRIC PREVIEW -->
+<script>
+(function(){
+  const canvas=document.getElementById("previewCanvas");
+  if(!canvas)return;
+  const ctx=canvas.getContext("2d");
+
+  const W=480,H=270;
+  canvas.width=W;canvas.height=H;
+
+  const TW=40,TH=20,MW=8,MH=8;
+  const OX=W/2,OY=60;
+  const GRASS=["#3fa34d","#3b9c48","#348a3f","#2f7a38"];
+  const TEX={wood:"#a97142",stone:"#9a9a9a",iron:"#cfcfcf",gold:"#ffd94d"};
+
+  function iso(x,y){return{x:(x-y)*TW/2+OX,y:(x+y)*TH/2+OY};}
+
+  const tiles=[];
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)tiles.push({x,y});
+
+  const res=[];
+  const types=["wood","wood","wood","stone","stone","iron","gold"];
+  types.forEach(t=>{
+    let x,y;
+    do{x=Math.random()*MW|0;y=Math.random()*MH|0;}
+    while(res.some(r=>r.x===x&&r.y===y));
+    res.push({x,y,type:t});
+  });
+
+  let workerX=3,workerY=3,playerX=5,playerY=4;
+  let frame=0;
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    for(const t of tiles){
+      const p=iso(t.x,t.y);
+      ctx.fillStyle=GRASS[(t.x+t.y)%4];
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x+TW/2,p.y+TH/2);
+      ctx.lineTo(p.x,p.y+TH);
+      ctx.lineTo(p.x-TW/2,p.y+TH/2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    for(const r of res){
+      const p=iso(r.x,r.y);
+      ctx.fillStyle=TEX[r.type];
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x+TW/2,p.y+TH/2);
+      ctx.lineTo(p.x,p.y+TH);
+      ctx.lineTo(p.x-TW/2,p.y+TH/2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const speed=0.015;
+    workerX+=Math.sin(frame*speed)*0.03;
+    workerY+=Math.cos(frame*speed*0.7)*0.03;
+    playerX+=Math.cos(frame*speed*0.5)*0.02;
+    playerY+=Math.sin(frame*speed*0.8)*0.02;
+
+    const wp=iso(workerX,workerY);
+    ctx.fillStyle="#2fa9ff";
+    ctx.fillRect(wp.x-4,wp.y+4,8,12);
+
+    const pp=iso(playerX,playerY);
+    ctx.fillStyle="#ff5555";
+    ctx.fillRect(pp.x-4,pp.y+4,8,12);
+
+    frame++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+
+</body>
+</html>
